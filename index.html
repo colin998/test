@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>莲花楼 - 视频播放</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* 背景人物图 */
+        .bg-characters {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            opacity: 0.3;
+        }
+        
+        .character {
+            position: absolute;
+            width: 200px;
+            height: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        
+        .character.li-lianhua {
+            left: 10%;
+            top: 20%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect fill="%23ffffff" opacity="0.2" width="200" height="300" rx="10"/><circle cx="100" cy="80" r="40" fill="%23f0f0f0"/><rect x="60" y="120" width="80" height="120" rx="5" fill="%23e0e0e0"/><text x="100" y="260" text-anchor="middle" fill="%23fff" font-size="16">李莲花</text></svg>') no-repeat center;
+            background-size: cover;
+        }
+        
+        .character.fang-duobing {
+            right: 10%;
+            bottom: 15%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect fill="%23ffffff" opacity="0.2" width="200" height="300" rx="10"/><circle cx="100" cy="80" r="40" fill="%23f0f0f0"/><rect x="60" y="120" width="80" height="120" rx="5" fill="%23d0d0d0"/><text x="100" y="260" text-anchor="middle" fill="%23fff" font-size="16">方多病</text></svg>') no-repeat center;
+            background-size: cover;
+        }
+        
+        .container {
+            position: relative;
+            z-index: 1;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        /* 标题 */
+        .title {
+            text-align: center;
+            color: white;
+            font-size: 36px;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        /* 能量条框 - 左上角 */
+        .energy-box {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            width: 280px;
+            z-index: 10;
+        }
+        
+        .energy-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .energy-bar {
+            width: 100%;
+            height: 25px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .energy-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 12px;
+            width: 60%;
+            transition: width 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .energy-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .energy-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+            color: #333;
+            font-weight: bold;
+        }
+        
+        /* 视频区域 */
+        .video-area {
+            margin-top: 180px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        .unlock-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .unlock-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .unlock-info {
+            color: white;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        /* 开通成功弹窗 - 居中 */
+        .success-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+            z-index: 1000;
+            text-align: center;
+            min-width: 300px;
+        }
+        
+        .success-modal.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+        
+        .success-icon {
+            font-size: 60px;
+            color: #4CAF50;
+            margin-bottom: 20px;
+        }
+        
+        .success-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        
+        .success-desc {
+            color: #666;
+            margin-bottom: 25px;
+        }
+        
+        .success-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+        
+        .overlay.show {
+            display: block;
+        }
+        
+        /* 倒计时 */
+        .countdown {
+            font-size: 48px;
+            color: #667eea;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景人物 -->
+    <div class="bg-characters">
+        <div class="character li-lianhua"></div>
+        <div class="character fang-duobing"></div>
+    </div>
+    
+    <div class="container">
+        <!-- 标题 -->
+        <h1 class="title">莲花楼</h1>
+        
+        <!-- 能量条框 - 左上角 -->
+        <div class="energy-box">
+            <div class="energy-label">当前能量值</div>
+            <div class="energy-bar">
+                <div class="energy-fill" id="energyFill"></div>
+                <div class="energy-text" id="energyText">60/100</div>
+            </div>
+        </div>
+        
+        <!-- 视频区域 -->
+        <div class="video-area">
+            <div id="lockContent">
+                <h2 style="color: white; margin-bottom: 20px;">🔒 内容已锁定</h2>
+                <p class="unlock-info">观看广告即可解锁精彩内容</p>
+                <button class="unlock-btn" onclick="startUnlock()">再看15秒解锁</button>
+            </div>
+            <div id="unlockingContent" style="display: none;">
+                <h2 style="color: white;">正在解锁中...</h2>
+                <div class="countdown" id="countdown">15</div>
+                <p style="color: #aaa;">请耐心等待</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay"></div>
+    
+    <!-- 开通成功弹窗 -->
+    <div class="success-modal" id="successModal">
+        <div class="success-icon">✓</div>
+        <div class="success-title">开通成功</div>
+        <div class="success-desc">恭喜您已成功解锁内容！</div>
+        <button class="success-btn" onclick="closeModal()">开始观看</button>
+    </div>
+    
+    <script>
+        let countdown = 15;
+        let timer = null;
+        let modalShown = false; // 防止重复显示
+        
+        function startUnlock() {
+            document.getElementById('lockContent').style.display = 'none';
+            document.getElementById('unlockingContent').style.display = 'block';
+            
+            countdown = 15;
+            updateCountdown();
+            
+            timer = setInterval(() => {
+                countdown--;
+                updateCountdown();
+                
+                if (countdown <= 0) {
+                    clearInterval(timer);
+                    showSuccess();
+                }
+            }, 1000);
+        }
+        
+        function updateCountdown() {
+            document.getElementById('countdown').textContent = countdown;
+            
+            // 更新能量条
+            const progress = ((15 - countdown) / 15) * 40;
+            const newEnergy = 60 + progress;
+            document.getElementById('energyFill').style.width = newEnergy + '%';
+            document.getElementById('energyText').textContent = Math.floor(newEnergy) + '/100';
+        }
+        
+        function showSuccess() {
+            // 确保只显示一次
+            if (modalShown) return;
+            modalShown = true;
+            
+            document.getElementById('overlay').classList.add('show');
+            document.getElementById('successModal').classList.add('show');
+        }
+        
+        function closeModal() {
+            document.getElementById('overlay').classList.remove('show');
+            document.getElementById('successModal').classList.remove('show');
+            modalShown = false;
+            
+            // 重置
+            document.getElementById('lockContent').style.display = 'block';
+            document.getElementById('unlockingContent').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
